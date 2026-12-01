@@ -45,7 +45,7 @@ jobs:
       - name: Compile shared Kotlin iOS framework and tests (simulator arm64)
         run: |
           set -euo pipefail
-          ./gradlew :shared:ui:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+          ./gradlew projects --stacktrace
 
       - name: Generate Xcode project
         run: |
