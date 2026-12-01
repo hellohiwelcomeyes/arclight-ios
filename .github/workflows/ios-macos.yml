@@ -16,16 +16,19 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+          if [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
             sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
           else
             echo "Xcode 15.4/16.2 not found; using default Xcode"
             ls /Applications | grep Xcode || true
           fi
           xcodebuild -version
           xcodebuild -showsdks | grep -i simulator || true
+          sudo xcodebuild -runFirstLaunch || true
+          # Ensure iOS simulator runtime is available for actool
+          sudo xcodebuild -downloadPlatform iOS || true
 
       - uses: actions/setup-java@v4
         with:
@@ -66,6 +69,8 @@ jobs:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath ../build/ios-derived \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
