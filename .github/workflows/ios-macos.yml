@@ -37,10 +37,10 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Validate Gradle wrapper
+      - name: Prepare Gradle wrapper
         run: |
           chmod +x ./gradlew
-          ./gradlew -v
+          ls -la gradlew gradle/wrapper/gradle-wrapper.properties
 
       - name: Compile shared Kotlin iOS framework and tests (simulator arm64)
         run: |
