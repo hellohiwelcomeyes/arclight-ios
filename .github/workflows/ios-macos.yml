@@ -165,13 +165,21 @@ jobs:
           xcrun simctl install "$DEVICE" "$APP_PATH"
           LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; exit 1; }
           echo "$LAUNCH_OUT"
-          sleep 8
-          # Verify process is running
-          xcrun simctl spawn "$DEVICE" launchctl list | grep -i arclight || (echo "Arclight process not found after launch"; exit 1)
+          sleep 10
           mkdir -p artifacts/runtime-smoke
           xcrun simctl io "$DEVICE" screenshot artifacts/runtime-smoke/arclight-launch.png || true
-          # Capture logs
-          xcrun simctl spawn "$DEVICE" log show --last 2m --predicate 'process == "Arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
+          xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "Arclight" OR subsystem contains "app.arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
+          xcrun simctl spawn "$DEVICE" launchctl list > artifacts/runtime-smoke/launchctl.txt || true
+          ps_out=$(xcrun simctl spawn "$DEVICE" ps -A 2>&1 || true)
+          echo "$ps_out" > artifacts/runtime-smoke/ps.txt
+          echo "$ps_out" | grep -i arclight || echo "WARN: Arclight not found in ps"
+          if echo "$ps_out" | grep -qi arclight; then
+            echo "SMOKE_OK=running"
+          else
+            echo "SMOKE_FAIL=process not found after launch"
+            xcrun simctl diagnose -b --no-archive --output=artifacts/runtime-smoke/diagnose || true
+            exit 1
+          fi
           xcrun simctl terminate "$DEVICE" app.arclight.ios || true
           xcrun simctl shutdown "$DEVICE" || true
 
