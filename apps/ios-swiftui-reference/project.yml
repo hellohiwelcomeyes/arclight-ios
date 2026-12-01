@@ -1,0 +1,50 @@
+name: Arclight
+options:
+  bundleIdPrefix: com.arclight
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  Arclight:
+    type: application
+    platform: iOS
+    sources:
+      - path: Arclight
+    resources:
+      - path: Arclight/Resources
+    info:
+      path: Arclight/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: Arclight
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arclight.app
+        INFOPLIST_FILE: Arclight/Supporting/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+  ArclightTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ArclightTests
+    dependencies:
+      - target: Arclight
+schemes:
+  Arclight:
+    build:
+      targets:
+        Arclight: all
+    test:
+      targets:
+        - ArclightTests

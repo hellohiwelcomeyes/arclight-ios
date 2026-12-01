@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+local.properties
+
+# XcodeGen generated
+iosApp/iosApp.xcodeproj/
+iosApp/iosApp.xcworkspace/
+
+# Xcode / Apple
+*.xcuserstate
+*.xcuserdata/
+DerivedData/
+*.ipa
+*.dSYM
+
+# Kotlin/Native
+.kotlin/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Artifacts
+/artifacts/

@@ -1,0 +1,88 @@
+{
+  "schema": "arclight.tokens.v1",
+  "id": "arclight.theme.crimson-noir",
+  "name": "Crimson Noir",
+  "version": "0.1.0",
+  "type": "dark",
+  "color": {
+    "bg": {
+      "primary": "#07070A",
+      "secondary": "#0E0B10",
+      "surface": "#151118",
+      "surfaceRaised": "#1C1620",
+      "surfaceOverlay": "#241C29CC",
+      "scrim": "#00000099"
+    },
+    "accent": {
+      "primary": "#8F1533",
+      "primaryMuted": "#6E1028",
+      "secondary": "#B61C4E",
+      "tertiary": "#D83A72",
+      "highlight": "#FF4F8B"
+    },
+    "text": {
+      "primary": "#F5EEF2",
+      "secondary": "#C9BCC3",
+      "muted": "#8E828A",
+      "inverse": "#0A070B",
+      "link": "#FF6A9D",
+      "danger": "#FF5C7A",
+      "success": "#6FD6A3",
+      "warning": "#E7B65C"
+    },
+    "border": {
+      "subtle": "#FFFFFF14",
+      "default": "#FFFFFF24",
+      "accent": "#B61C4E66",
+      "focus": "#FF4F8B"
+    },
+    "state": {
+      "hover": "#FFFFFF0F",
+      "pressed": "#FFFFFF1A",
+      "selected": "#B61C4E29",
+      "disabled": "#FFFFFF08"
+    }
+  },
+  "typography": {
+    "family": {
+      "display": "Avenir Next",
+      "body": "Avenir Next",
+      "mono": "SF Mono"
+    },
+    "weight": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "scale": {
+      "xs": { "size": 11, "lineHeight": 14, "tracking": 0.2 },
+      "sm": { "size": 13, "lineHeight": 18, "tracking": 0.1 },
+      "md": { "size": 15, "lineHeight": 22, "tracking": 0 },
+      "lg": { "size": 18, "lineHeight": 24, "tracking": -0.1 },
+      "xl": { "size": 24, "lineHeight": 30, "tracking": -0.3 },
+      "2xl": { "size": 32, "lineHeight": 38, "tracking": -0.5 }
+    }
+  },
+  "space": {
+    "0": 0, "1": 4, "2": 8, "3": 12, "4": 16, "5": 20, "6": 24, "8": 32, "10": 40, "12": 48
+  },
+  "radius": {
+    "xs": 6, "sm": 10, "md": 14, "lg": 20, "xl": 28, "pill": 999
+  },
+  "motion": {
+    "duration": { "fast": 120, "normal": 220, "slow": 360 },
+    "easing": {
+      "standard": [0.2, 0.8, 0.2, 1],
+      "emphasized": [0.2, 0.9, 0.1, 1],
+      "exit": [0.4, 0, 1, 1]
+    }
+  },
+  "effect": {
+    "shadow": {
+      "surface": { "y": 8, "blur": 24, "color": "#00000066" },
+      "raised": { "y": 16, "blur": 40, "color": "#00000088" }
+    },
+    "borderWidth": { "hairline": 0.5, "default": 1, "focus": 2 }
+  }
+}

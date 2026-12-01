@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arclight.app/schemas/arclight.theme.v1.schema.json",
+  "title": "Arclight Theme v1",
+  "type": "object",
+  "required": ["schema", "id", "name", "version", "type", "tokens"],
+  "properties": {
+    "schema": { "const": "arclight.theme.v1" },
+    "id": { "type": "string", "minLength": 3 },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string" },
+    "type": { "enum": ["full", "component", "accent"] },
+    "tokens": { "type": "object" },
+    "components": { "type": "object" },
+    "assets": { "type": "object" }
+  },
+  "additionalProperties": true
+}
