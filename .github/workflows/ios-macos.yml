@@ -9,14 +9,21 @@ on:
 jobs:
   ios-validate:
     name: iOS Simulator Validation (unsigned)
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 15.4
+      - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          if [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          else
+            echo "Xcode 15.4/16.2 not found; using default Xcode"
+            ls /Applications | grep Xcode || true
+          fi
           xcodebuild -version
           xcodebuild -showsdks | grep -i simulator || true
 
@@ -101,15 +108,22 @@ jobs:
     name: iOS Signed Archive (manual, requires Apple secrets)
     if: github.event_name == 'workflow_dispatch'
     needs: ios-validate
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     environment: ios-signing
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select Xcode 15.4
+      - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          if [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          else
+            echo "Xcode 15.4/16.2 not found; using default Xcode"
+            ls /Applications | grep Xcode || true
+          fi
           xcodebuild -version
 
       - uses: actions/setup-java@v4
