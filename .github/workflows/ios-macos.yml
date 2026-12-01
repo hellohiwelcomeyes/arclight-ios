@@ -106,6 +106,83 @@ jobs:
             **/*.xcresult
           if-no-files-found: warn
 
+  ios-runtime-smoke:
+    name: iOS Simulator Runtime Smoke (unsigned)
+    runs-on: macos-15
+    timeout-minutes: 45
+    needs: ios-validate
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          else
+            echo "Xcode 15.4/16.2 not found; using default Xcode"
+            ls /Applications | grep Xcode || true
+          fi
+          xcodebuild -version
+          sudo xcodebuild -runFirstLaunch || true
+          sudo xcodebuild -downloadPlatform iOS || true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build simulator app
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :shared:ui:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+          cd iosApp
+          xcodegen generate
+          xcodebuild             -project iosApp.xcodeproj             -scheme iosApp             -configuration Debug             -sdk iphonesimulator             -destination 'generic/platform=iOS Simulator'             -derivedDataPath ../build/ios-derived             ARCHS=arm64             ONLY_ACTIVE_ARCH=YES             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""             build
+
+      - name: Boot simulator and launch Arclight
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios-derived/Build/Products/Debug-iphonesimulator/Arclight.app"
+          test -d "$APP_PATH"
+          # Pick an available iPhone simulator
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -oE '[0-9A-F-]{36}' | head -1 || true)
+          if [ -z "$DEVICE" ]; then
+            # Create one if none found
+            RUNTIME=$(xcrun simctl list runtimes available | grep -m1 -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | head -1)
+            DEVICE=$(xcrun simctl create ArclightSmoke com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$RUNTIME")
+          fi
+          echo "DEVICE=$DEVICE"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" "$APP_PATH"
+          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; exit 1; }
+          echo "$LAUNCH_OUT"
+          sleep 8
+          # Verify process is running
+          xcrun simctl spawn "$DEVICE" launchctl list | grep -i arclight || (echo "Arclight process not found after launch"; exit 1)
+          mkdir -p artifacts/runtime-smoke
+          xcrun simctl io "$DEVICE" screenshot artifacts/runtime-smoke/arclight-launch.png || true
+          # Capture logs
+          xcrun simctl spawn "$DEVICE" log show --last 2m --predicate 'process == "Arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
+          xcrun simctl terminate "$DEVICE" app.arclight.ios || true
+          xcrun simctl shutdown "$DEVICE" || true
+
+      - name: Upload runtime smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arclight-ios-runtime-smoke
+          path: artifacts/runtime-smoke/**
+          if-no-files-found: warn
+
   ios-signed-archive:
     name: iOS Signed Archive (manual, requires Apple secrets)
     if: github.event_name == 'workflow_dispatch'
@@ -118,15 +195,16 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
-            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
-          elif [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+          if [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
             sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
           else
             echo "Xcode 15.4/16.2 not found; using default Xcode"
             ls /Applications | grep Xcode || true
           fi
           xcodebuild -version
+          sudo xcodebuild -runFirstLaunch || true
 
       - uses: actions/setup-java@v4
         with:
@@ -182,6 +260,11 @@ jobs:
           cd iosApp
           xcodegen generate
 
+      - name: Compile SharedUI for device (Release, iosArm64)
+        run: |
+          set -euo pipefail
+          ./gradlew :shared:ui:linkReleaseFrameworkIosArm64 --stacktrace
+
       - name: Archive signed iOS app
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -195,6 +278,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath ../build/Arclight.xcarchive \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            -allowProvisioningUpdates \
             archive
 
       - name: Export IPA
@@ -208,11 +292,36 @@ jobs:
             -exportPath build/ipa \
             -exportOptionsPlist ExportOptions.plist
 
+      - name: Verify IPA
+        run: |
+          set -euo pipefail
+          IPA=$(ls build/ipa/*.ipa | head -1)
+          test -f "$IPA"
+          echo "IPA: $IPA"
+          unzip -q "$IPA" -d build/ipa/unpacked
+          APP=$(find build/ipa/unpacked/Payload -maxdepth 1 -name '*.app' | head -1)
+          test -d "$APP"
+          echo "== Bundle ID =="
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
+          echo "== Executable =="
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -f "$APP/$EXEC"
+          echo "== Architectures =="
+          lipo -info "$APP/$EXEC"
+          echo "== Code signature =="
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          echo "== Provisioning profile =="
+          security cms -D -i "$APP/embedded.mobileprovision" > build/ipa/profile.plist
+          /usr/libexec/PlistBuddy -c 'Print :Name' build/ipa/profile.plist || true
+          /usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' build/ipa/profile.plist || true
+          echo "== IPA verified =="
+
       - name: Upload signed IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: arclight-ios-signed-ipa
           path: |
             build/ipa/*.ipa
+            build/ipa/profile.plist
             build/Arclight.xcarchive
           if-no-files-found: error
