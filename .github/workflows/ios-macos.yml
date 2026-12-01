@@ -40,7 +40,7 @@ jobs:
       - name: Validate Gradle wrapper
         run: |
           chmod +x ./gradlew
-          ./gradlew --version
+          ./gradlew -v
 
       - name: Compile shared Kotlin iOS framework and tests (simulator arm64)
         run: |
