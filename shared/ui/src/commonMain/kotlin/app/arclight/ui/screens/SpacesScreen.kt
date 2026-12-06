@@ -9,33 +9,39 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.arclight.ui.components.AccentPill
 import app.arclight.ui.components.ArclightCard
 import app.arclight.ui.components.SectionHeader
 import app.arclight.ui.theme.ArclightColors
 
 @Composable
 fun SpacesScreen() {
-    val spaces = listOf(
-        "Arclight Lab" to "Design, plugins, and experiments",
-        "Community" to "Announcements and discussion",
-        "Voice Lounge" to "Calls and hangouts (Phase 4+)"
-    )
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        SectionHeader("Spaces", "Communities, reimagined.")
-        spaces.forEach { (name, desc) ->
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SectionHeader("Spaces", "A customizable alternative to the server rail.")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AccentPill("All")
+            AccentPill("Pinned", ArclightColors.AccentSecondary)
+            AccentPill("Muted", ArclightColors.TextMuted)
+        }
+        listOf(
+            Triple("Core Team", "3 channels • 2 mentions", "Pinned"),
+            Triple("Design Lab", "wireframes, tokens, critique", "Active"),
+            Triple("Build Logs", "CI, releases, crash reports", "Live"),
+            Triple("Music", "listening sessions", "Custom group"),
+        ).forEach { (name, desc, tag) ->
             ArclightCard {
-                Text(name, color = ArclightColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(name, color = ArclightColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                    AccentPill(tag)
+                }
                 Spacer(Modifier.height(6.dp))
-                Text(desc, color = ArclightColors.TextSecondary, fontSize = 14.sp)
+                Text(desc, color = ArclightColors.TextSecondary, fontSize = 13.sp)
             }
         }
         ArclightCard {
-            Text("No server rail. No channel sidebar default.", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
+            Text("User-owned navigation", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(6.dp))
-            Text("Users will be able to customize layout, grouping, and navigation in the Layout Editor.", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Text("Spaces are Arclight's custom organization layer. Real Discord guild/channel data will map here when a supported Discord session host is connected.", color = ArclightColors.TextMuted, fontSize = 12.sp)
         }
     }
 }

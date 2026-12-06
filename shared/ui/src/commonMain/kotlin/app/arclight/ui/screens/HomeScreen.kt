@@ -15,32 +15,57 @@ import app.arclight.ui.components.SectionHeader
 import app.arclight.ui.theme.ArclightColors
 
 @Composable
-fun HomeScreen(onOpenConversation: () -> Unit) {
+fun HomeScreen(onOpenConversation: () -> Unit, onOpenSpaces: () -> Unit = {}) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHeader("Home Deck", "Your space, your signal. No Discord layout.")
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AccentPill("Active Now")
+            AccentPill("Pinned", ArclightColors.AccentSecondary)
+            AccentPill("Recent", ArclightColors.AccentTertiary)
+        }
+
         ArclightCard {
             Text("Active Now", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
+            Text("No live Discord session connected yet.", color = ArclightColors.TextPrimary, fontSize = 14.sp)
+            Spacer(Modifier.height(4.dp))
             Text(
-                "Live conversations, mentions, and voice activity will appear here once Discord integration is connected.",
-                color = ArclightColors.TextSecondary, fontSize = 14.sp
+                "When a Discord session is connected through a supported host, presence, mentions, and voice activity will appear here — without changing Arclight's layout.",
+                color = ArclightColors.TextSecondary, fontSize = 13.sp
             )
         }
+
         ArclightCard(onClick = onOpenConversation) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Recent Conversation", color = ArclightColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                AccentPill("Preview")
+                Text("Recent Conversations", color = ArclightColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                AccentPill("Open")
             }
             Spacer(Modifier.height(8.dp))
-            Text("Open the Conversation Canvas to see Arclight's original message layout.", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Text("@nova — \"ship the crimson pass tonight\"", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("#design-lab — \"icon pass looks sharp\"", color = ArclightColors.TextMuted, fontSize = 13.sp)
         }
-        ArclightCard {
-            Text("Pinned Spaces", color = ArclightColors.AccentTertiary, fontWeight = FontWeight.SemiBold)
+
+        ArclightCard(onClick = onOpenSpaces) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Pinned Spaces", color = ArclightColors.AccentTertiary, fontWeight = FontWeight.SemiBold)
+                AccentPill("Spaces")
+            }
             Spacer(Modifier.height(8.dp))
-            Text("Spaces replace the traditional server rail with customizable, user-owned navigation.", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Text("Core Team • Design Lab • Build Logs", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("Spaces replace the traditional server rail with customizable, user-owned navigation.", color = ArclightColors.TextMuted, fontSize = 13.sp)
+        }
+
+        ArclightCard {
+            Text("Account / Session", color = ArclightColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text("No Discord account connected.", color = ArclightColors.TextSecondary, fontSize = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text("Arclight keeps Discord auth/network behavior inside the Discord host when integrated. This build does not log in or collect credentials.", color = ArclightColors.TextMuted, fontSize = 12.sp)
         }
     }
 }

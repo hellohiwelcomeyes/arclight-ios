@@ -26,7 +26,7 @@ fun ArclightBackground(modifier: Modifier = Modifier, content: @Composable BoxSc
             .fillMaxSize()
             .background(
                 Brush.linearGradient(
-                    listOf(ArclightColors.BgPrimary, ArclightColors.BgSecondary, Color(0xFF120C14))
+                    listOf(ArclightColors.BgPrimary, ArclightColors.BgSecondary, ArclightColors.BgOverlay)
                 )
             )
     ) {
