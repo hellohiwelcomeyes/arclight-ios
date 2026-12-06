@@ -95,7 +95,11 @@ class PluginRegistry {
         val p = _plugins[id] ?: return PluginActionResult(false, "Plugin not found")
         val compat = compatibilityState(p.manifest)
         if (compat == PluginState.INCOMPATIBLE) {
-            _plugins[id] = p.copy(state = PluginState.INCOMPATIBLE, error = "Requires ${p.manifest.target} host / min ${p.manifest.minArclight}")
+            val reason = when (p.manifest.target) {
+                "discord-js-runtime" -> "Requires Discord RN/Hermes JS host (not present in Arclight native shell). Inspected Discord 356.0 uses Hermes main.jsbundle; no JS injection runtime is bundled."
+                else -> "Requires ${p.manifest.target} host / min ${p.manifest.minArclight}"
+            }
+            _plugins[id] = p.copy(state = PluginState.INCOMPATIBLE, error = reason)
             return PluginActionResult(false, "Incompatible: ${p.manifest.name} targets ${p.manifest.target}")
         }
         _plugins[id] = p.copy(state = PluginState.ENABLED, error = null)

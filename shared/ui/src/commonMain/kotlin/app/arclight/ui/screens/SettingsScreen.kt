@@ -167,13 +167,23 @@ fun SettingsScreen(runtime: ArclightRuntime, settings: ArclightSettings, onMutat
         }
 
         ArclightCard {
-            Text("Discord integration (honest status)", color = ArclightColors.AccentTertiary, fontWeight = FontWeight.SemiBold)
+            Text("Discord IPA findings (static inspection)", color = ArclightColors.AccentTertiary, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "This build is an Arclight-native iOS shell with a real theme/plugin/customization engine. " +
-                "The provided Discord IPA (com.hammerandchisel.discord 356.0, RN/Hermes) was inspected: its main binary/frameworks are FairPlay-encrypted (cryptid=1) and cannot be patched/re-signed/injected by this project. " +
-                "Connecting to live Discord functionality requires a supported integration path (e.g. an authorized decrypted build for local patching, or an official/approved API integration). " +
-                "No Discord auth bypass, no DRM bypass, no credential handling.",
+                "Inspected (static only): /Downloads/com.hammerandchisel.discord-356.0-Decrypted.ipa (Discord 356.0 / 125033, com.hammerandchisel.discord, min iOS 16.0, Xcode 27A9275). " +
+                "Main binary + 9 frameworks + 4 app extensions are decrypted (cryptid=0): Discord, hermesvm, DiscordExtensionShared, DiscordMediaEngine, Lottie, MuxCore, PhoenixFatClient, RiveRuntime, YbridOgg, YbridOpus; extensions: BroadcastUpload, LockscreenWidget, NotificationService, Share. " +
+                "App is React Native + Hermes (main.jsbundle ~37.2 MB). Permissions include camera/mic/photos/contacts/location/bluetooth/local-network/tracking. No embedded mobileprovision. " +
+                "Network/domain strings observed: discord.com/api, gateway.discord.gg, cdn.discordapp.com, Sentry, AppsFlyer, Amplitude, Firebase/Google services (expected for official client). No obvious malware/C2 indicators in static scan (not a full security guarantee).",
+                color = ArclightColors.TextMuted, fontSize = 12.sp
+            )
+        }
+        ArclightCard {
+            Text("Integration reality", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Arclight is an independent KMP/Compose iOS client shell. It cannot execute Discord's Hermes/RN bundle or reuse proprietary Discord assets/code. " +
+                "A genuine Discord-based client would require either (1) an authorized patch/injection pipeline against a decrypted build (high ToS/legal/fragility risk; not performed here), " +
+                "or (2) a supported API/OAuth2 integration implemented separately. This build keeps auth/network behavior out of scope and does not bypass DRM/auth/platform security.",
                 color = ArclightColors.TextMuted, fontSize = 12.sp
             )
         }

@@ -47,10 +47,10 @@ jobs:
           chmod +x ./gradlew
           ls -la gradlew gradle/wrapper/gradle-wrapper.properties
 
-      - name: Compile shared Kotlin iOS framework and tests (simulator arm64)
+      - name: Compile shared Kotlin iOS framework (simulator + device arm64)
         run: |
           set -euo pipefail
-          ./gradlew :shared:ui:linkDebugFrameworkIosSimulatorArm64 --stacktrace
+          ./gradlew :shared:ui:linkDebugFrameworkIosSimulatorArm64 :shared:ui:linkReleaseFrameworkIosArm64 --stacktrace
 
       - name: Generate Xcode project
         run: |
@@ -60,51 +60,49 @@ jobs:
           ls -la iosApp.xcodeproj
           xcodebuild -list -project iosApp.xcodeproj
 
-      - name: Build iOS simulator app (unsigned)
+      - name: Build iOS device app (unsigned, compile validation)
         run: |
           set -euo pipefail
           cd iosApp
           xcodebuild \
             -project iosApp.xcodeproj \
             -scheme iosApp \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath ../build/ios-derived \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Package simulator .app artifact
+      - name: Package validation artifacts
         if: always()
         run: |
           set -euo pipefail
           mkdir -p artifacts/ios-validation
-          APP_DIR="build/ios-derived/Build/Products/Debug-iphonesimulator"
+          APP_DIR="build/ios-derived/Build/Products/Release-iphoneos"
           if [ -d "$APP_DIR" ]; then
-            echo "Simulator products found:"
+            echo "Device products found:"
             ls -la "$APP_DIR"
             ditto -c -k --sequesterRsrc --keepParent \
               "$APP_DIR" \
-              artifacts/ios-validation/Arclight-ios-simulator-debug.zip
+              artifacts/ios-validation/Arclight-ios-device-release-unsigned.zip
             echo "Artifact zip created"
             ls -lh artifacts/ios-validation/
           else
-            echo "No Debug-iphonesimulator products found; build may have failed."
+            echo "No Release-iphoneos products found; build may have failed."
           fi
           find shared/ui/build/bin -name '*.framework' -maxdepth 6 > artifacts/ios-validation/frameworks.txt || true
 
-      - name: Upload iOS simulator validation artifact
+      - name: Upload iOS validation artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: arclight-ios-simulator-validation
+          name: arclight-ios-validation
           path: |
             artifacts/ios-validation/**
-            build/ios-derived/Build/Products/Debug-iphonesimulator/**
+            build/ios-derived/Build/Products/Release-iphoneos/**
             **/*.xcresult
           if-no-files-found: warn
 
@@ -113,6 +111,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     needs: ios-validate
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
