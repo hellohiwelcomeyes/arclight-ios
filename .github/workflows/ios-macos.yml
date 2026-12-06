@@ -126,7 +126,7 @@ jobs:
           fi
           xcodebuild -version
           sudo xcodebuild -runFirstLaunch || true
-          sudo xcodebuild -downloadPlatform iOS || true
+          sudo xcodebuild -downloadPlatform iOS -buildVersion 18.2 || sudo xcodebuild -downloadPlatform iOS || true
 
       - uses: actions/setup-java@v4
         with:
@@ -226,7 +226,7 @@ jobs:
           fi
           xcodebuild -version
           sudo xcodebuild -runFirstLaunch || true
-          sudo xcodebuild -downloadPlatform iOS || true
+          sudo xcodebuild -downloadPlatform iOS -buildVersion 18.2 || sudo xcodebuild -downloadPlatform iOS || true
 
       - uses: actions/setup-java@v4
         with:
