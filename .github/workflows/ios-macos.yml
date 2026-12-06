@@ -168,7 +168,7 @@ jobs:
           xcrun simctl spawn "$DEVICE" log stream --predicate 'processImagePath contains "Arclight" OR eventMessage contains "ARCLIGHT" OR eventMessage contains "Uncaught" OR eventMessage contains "kotlin"' --style compact > artifacts/runtime-smoke/log-stream.txt 2>&1 &
           LOG_PID=$!
           sleep 2
-          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process --stdout=artifacts/runtime-smoke/app-stdout.txt --stderr=artifacts/runtime-smoke/app-stderr.txt "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; echo "$LAUNCH_OUT" > artifacts/runtime-smoke/launch-error.txt; kill $LOG_PID || true; exit 1; }
+          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; echo "$LAUNCH_OUT" > artifacts/runtime-smoke/launch-error.txt; kill $LOG_PID || true; exit 1; }
           echo "$LAUNCH_OUT"
           sleep 10
           kill $LOG_PID || true
