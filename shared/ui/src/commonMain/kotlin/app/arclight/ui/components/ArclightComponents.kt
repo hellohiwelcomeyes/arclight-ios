@@ -98,20 +98,21 @@ fun ArclightNavDock(
     ) {
         items.forEach { (id, label) ->
             val active = id == selected
-            Surface(
-                onClick = { onSelect(id) },
-                color = if (active) ArclightColors.AccentPrimary.copy(alpha = 0.35f) else Color.Transparent,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.weight(1f)
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (active) ArclightColors.AccentPrimary.copy(alpha = 0.35f) else Color.Transparent)
+                    .clickable { onSelect(id) }
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        label,
-                        color = if (active) ArclightColors.TextPrimary else ArclightColors.TextMuted,
-                        fontSize = 11.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
-                    )
-                }
+                Text(
+                    label,
+                    color = if (active) ArclightColors.TextPrimary else ArclightColors.TextMuted,
+                    fontSize = 11.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium
+                )
             }
         }
     }
