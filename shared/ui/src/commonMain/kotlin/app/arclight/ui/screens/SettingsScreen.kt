@@ -178,12 +178,13 @@ fun SettingsScreen(runtime: ArclightRuntime, settings: ArclightSettings, onMutat
             )
         }
         ArclightCard {
-            Text("Integration reality", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
+            Text("Integration reality (current milestone)", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Arclight is an independent KMP/Compose iOS client shell. It cannot execute Discord's Hermes/RN bundle or reuse proprietary Discord assets/code. " +
-                "A genuine Discord-based client would require either (1) an authorized patch/injection pipeline against a decrypted build (high ToS/legal/fragility risk; not performed here), " +
-                "or (2) a supported API/OAuth2 integration implemented separately. This build keeps auth/network behavior out of scope and does not bypass DRM/auth/platform security.",
+                "Arclight now includes two real modes: (1) Arclight UI — original Crimson Noir interface; (2) Discord (Official) — the official Discord web interface embedded in-app via WKWebView, using Discord's own auth/networking (no token interception/bypass). " +
+                "This gives real Discord access today, but the original Arclight UI is not yet natively wired to live Discord data. " +
+                "Full native Discord parity in Arclight UI would require supported APIs (limited) or unauthorized private-endpoint/user-token methods (not implemented). " +
+                "No DRM/auth/platform-security bypass; no proprietary code/assets copied.",
                 color = ArclightColors.TextMuted, fontSize = 12.sp
             )
         }
