@@ -163,10 +163,10 @@ jobs:
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$APP_PATH"
-          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; exit 1; }
+          mkdir -p artifacts/runtime-smoke
+          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process --stdout=artifacts/runtime-smoke/app-stdout.txt --stderr=artifacts/runtime-smoke/app-stderr.txt "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; exit 1; }
           echo "$LAUNCH_OUT"
           sleep 10
-          mkdir -p artifacts/runtime-smoke
           xcrun simctl io "$DEVICE" screenshot artifacts/runtime-smoke/arclight-launch.png || true
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "Arclight" OR processImagePath contains "Arclight" OR subsystem contains "app.arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
           xcrun simctl spawn "$DEVICE" launchctl list > artifacts/runtime-smoke/launchctl.txt || true
