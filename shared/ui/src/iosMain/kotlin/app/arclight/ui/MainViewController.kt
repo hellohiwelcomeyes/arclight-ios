@@ -18,7 +18,8 @@ fun MainViewController() = ComposeUIViewController {
         }
         println(msg)
         try {
-            val path = NSTemporaryDirectory() + "arclight-crash.txt"
+            val dir = NSTemporaryDirectory() ?: "/tmp/"
+            val path = dir + "arclight-crash.txt"
             val f = fopen(path, "w")
             if (f != null) {
                 fputs(msg, f)
