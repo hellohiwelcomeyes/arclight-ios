@@ -1,5 +1,6 @@
 import Foundation
 import WebKit
+import SharedUI
 
 /// Hidden Discord web runtime used as a compatibility transport.
 /// - Auth happens on Discord's own page (WKWebView). Arclight does not read/steal credentials.
@@ -34,6 +35,7 @@ final class DiscordRuntime: NSObject, ObservableObject, WKNavigationDelegate, WK
     }
 
     func start() {
+        DiscordUiState.shared.setActions(a: DiscordRuntimeActionsBridge(runtime: self))
         guard webView.url == nil else { return }
         status = "Starting Discord runtime..."
         webView.load(URLRequest(url: URL(string: "https://discord.com/app")!))
@@ -116,6 +118,7 @@ final class DiscordRuntime: NSObject, ObservableObject, WKNavigationDelegate, WK
             } else {
                 status = "Discord runtime loaded"
             }
+            pushToKotlin()
             return
         }
         // fallback
@@ -127,6 +130,20 @@ final class DiscordRuntime: NSObject, ObservableObject, WKNavigationDelegate, WK
         isAuthenticatedHint = !isLogin && (url.contains("/channels") || url.contains("/app"))
         if !name.isEmpty { displayName = name }
         status = isAuthenticatedHint ? (displayName.isEmpty ? "Discord session active" : "Connected as \(displayName)") : "Waiting for Discord login"
+        pushToKotlin()
+    }
+
+    private func pushToKotlin() {
+        let model = DiscordSnapshotModel(
+            connected: isAuthenticatedHint,
+            status: status,
+            username: displayName,
+            guilds: snapshot.guilds.map { DiscordGuildModel(id: $0.id, name: $0.name) },
+            channels: snapshot.channels.map { DiscordChannelModel(id: $0.id, name: $0.name) },
+            messages: snapshot.messages.map { DiscordMessageModel(id: $0.id, author: $0.author, content: $0.content, isMine: false) },
+            currentUrl: currentURL
+        )
+        DiscordUiState.shared.update(snapshot: model)
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -153,5 +170,71 @@ extension DiscordRuntime: WKScriptMessageHandler {
         // Reserved for future non-secret state bridge messages.
         guard message.name == "arclightBridge" else { return }
         if let body = message.body as? String { handleProbe(raw: body) }
+    }
+}
+
+final class DiscordRuntimeActionsBridge: DiscordRuntimeActions {
+    weak var runtime: DiscordRuntime?
+    init(runtime: DiscordRuntime) { self.runtime = runtime }
+
+    func connect() { DispatchQueue.main.async { self.runtime?.openLogin() } }
+    func refresh() { DispatchQueue.main.async { self.runtime?.probeSession(); self.runtime?.reload() } }
+
+    func openGuild(guildId: String) {
+        DispatchQueue.main.async {
+            guard let runtime = self.runtime else { return }
+            let url = URL(string: "https://discord.com/channels/\(guildId)")!
+            runtime.webView.load(URLRequest(url: url))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { runtime.probeSession() }
+        }
+    }
+
+    func openChannel(channelId: String) {
+        DispatchQueue.main.async {
+            guard let runtime = self.runtime else { return }
+            // Try to keep current guild if present in URL.
+            let current = runtime.currentURL
+            if let range = current.range(of: "/channels/") {
+                let tail = String(current[range.upperBound...])
+                let parts = tail.split(separator: "/")
+                if parts.count >= 1 {
+                    let guild = String(parts[0])
+                    let url = URL(string: "https://discord.com/channels/\(guild)/\(channelId)")!
+                    runtime.webView.load(URLRequest(url: url))
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { runtime.probeSession() }
+                    return
+                }
+            }
+            // Fallback: open channel URL directly (may not resolve without guild)
+            runtime.probeSession()
+        }
+    }
+
+    func sendMessage(text: String) {
+        DispatchQueue.main.async {
+            guard let runtime = self.runtime else { return }
+            let escaped = text
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+                .replacingOccurrences(of: "\n", with: "\\n")
+            let js = """
+            (function(){
+              try {
+                const text = \"\(escaped)\";
+                const editor = document.querySelector('[role="textbox"][data-slate-editor="true"], div[contenteditable="true"][role="textbox"]');
+                if (!editor) return JSON.stringify({ok:false,error:'composer not found'});
+                editor.focus();
+                document.execCommand('selectAll', false, null);
+                document.execCommand('insertText', false, text);
+                const press = (type)=>editor.dispatchEvent(new KeyboardEvent(type,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));
+                press('keydown'); press('keypress'); press('keyup');
+                return JSON.stringify({ok:true});
+              } catch(e) { return JSON.stringify({ok:false,error:String(e)}); }
+            })();
+            """
+            runtime.webView.evaluateJavaScript(js) { _, _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { runtime.probeSession() }
+            }
+        }
     }
 }

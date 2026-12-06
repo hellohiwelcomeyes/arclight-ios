@@ -28,6 +28,9 @@ fun ArclightRoot() {
     var settings by remember { mutableStateOf(runtime.settings) }
     var themeVersion by remember { mutableStateOf(0) }
     val activeTheme = remember(settings.activeThemeId, settings.customThemes.size, themeVersion) { runtime.activeTheme() }
+    val discord = DiscordUiState.snapshot
+
+    LaunchedEffect(Unit) { DiscordUiState.install() }
 
     fun mutate(block: (ArclightRuntime) -> Unit) {
         block(runtime)
@@ -56,10 +59,10 @@ fun ArclightRoot() {
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (selected) {
-                        ArclightDestination.HOME -> HomeScreen(onOpenConversation = { selected = ArclightDestination.MESSAGES }, onOpenSpaces = { selected = ArclightDestination.SPACES })
-                        ArclightDestination.SPACES -> SpacesScreen()
-                        ArclightDestination.MESSAGES -> ConversationScreen()
-                        ArclightDestination.SEARCH -> SearchScreen(onNavigate = { selected = it })
+                        ArclightDestination.HOME -> HomeScreen(discord = discord, onOpenConversation = { selected = ArclightDestination.MESSAGES }, onOpenSpaces = { selected = ArclightDestination.SPACES })
+                        ArclightDestination.SPACES -> SpacesScreen(discord = discord)
+                        ArclightDestination.MESSAGES -> ConversationScreen(discord = discord)
+                        ArclightDestination.SEARCH -> SearchScreen(onNavigate = { selected = it }, discord = discord)
                         ArclightDestination.SETTINGS -> SettingsScreen(runtime = runtime, settings = settings, onMutate = { mutate(it) })
                     }
                 }

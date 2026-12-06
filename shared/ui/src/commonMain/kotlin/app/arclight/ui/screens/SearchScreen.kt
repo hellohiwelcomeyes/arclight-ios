@@ -18,8 +18,10 @@ import app.arclight.ui.theme.ArclightColors
 
 private data class CommandItem(val name: String, val hint: String, val dest: ArclightDestination?)
 
+import app.arclight.core.discord.DiscordSnapshotModel
+
 @Composable
-fun SearchScreen(onNavigate: (ArclightDestination) -> Unit = {}) {
+fun SearchScreen(onNavigate: (ArclightDestination) -> Unit = {}, discord: DiscordSnapshotModel = DiscordSnapshotModel()) {
     var query by remember { mutableStateOf("") }
     val commands = listOf(
         CommandItem("Go to Home Deck", "Active now, recents, pinned spaces", ArclightDestination.HOME),
