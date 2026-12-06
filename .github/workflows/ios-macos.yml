@@ -200,6 +200,93 @@ jobs:
           path: artifacts/runtime-smoke/**
           if-no-files-found: warn
 
+  ios-unsigned-device-ipa:
+    name: iOS Unsigned Device IPA (sideload-ready, no Apple paid account)
+    if: github.event_name == 'workflow_dispatch'
+    needs: ios-validate
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          if [ -d "/Applications/Xcode_16.2.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+          elif [ -d "/Applications/Xcode_15.4.app/Contents/Developer" ]; then
+            sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer
+          else
+            echo "Xcode 15.4/16.2 not found; using default Xcode"
+            ls /Applications | grep Xcode || true
+          fi
+          xcodebuild -version
+          sudo xcodebuild -runFirstLaunch || true
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Compile SharedUI for device (Release, iosArm64)
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :shared:ui:linkReleaseFrameworkIosArm64 --stacktrace
+
+      - name: Generate Xcode project
+        run: |
+          set -euo pipefail
+          cd iosApp
+          xcodegen generate
+          xcodebuild -list -project iosApp.xcodeproj
+
+      - name: Build unsigned iOS device app (Release)
+        run: |
+          set -euo pipefail
+          cd iosApp
+          xcodebuild             -project iosApp.xcodeproj             -scheme iosApp             -configuration Release             -sdk iphoneos             -destination 'generic/platform=iOS'             -derivedDataPath ../build/ios-device-derived             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             CODE_SIGN_IDENTITY=""             AD_HOC_CODE_SIGNING_ALLOWED=NO             build
+
+      - name: Package unsigned device IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios-device-derived/Build/Products/Release-iphoneos/Arclight.app"
+          test -d "$APP_PATH"
+          echo "== App contents =="
+          ls -la "$APP_PATH"
+          echo "== Info.plist bundle id =="
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
+          echo "== Executable =="
+          EXEC=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Info.plist")
+          test -f "$APP_PATH/$EXEC"
+          echo "== Architectures =="
+          lipo -info "$APP_PATH/$EXEC"
+          echo "== Code signature (expected unsigned) =="
+          codesign -dv --verbose=4 "$APP_PATH" 2>&1 || true
+          mkdir -p build/ipa-unsigned/Payload
+          cp -R "$APP_PATH" build/ipa-unsigned/Payload/
+          cd build/ipa-unsigned
+          zip -qry Arclight-unsigned-ios-arm64.ipa Payload
+          cd ../..
+          shasum -a 256 build/ipa-unsigned/Arclight-unsigned-ios-arm64.ipa > build/ipa-unsigned/Arclight-unsigned-ios-arm64.ipa.sha256
+          echo "== IPA =="
+          ls -lh build/ipa-unsigned/
+          echo "== IPA payload =="
+          unzip -l build/ipa-unsigned/Arclight-unsigned-ios-arm64.ipa | head -30
+
+      - name: Upload unsigned device IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arclight-ios-unsigned-device-ipa
+          path: |
+            build/ipa-unsigned/Arclight-unsigned-ios-arm64.ipa
+            build/ipa-unsigned/Arclight-unsigned-ios-arm64.ipa.sha256
+          if-no-files-found: error
+
   ios-signed-archive:
     name: iOS Signed Archive (manual, requires Apple secrets)
     if: github.event_name == 'workflow_dispatch'
