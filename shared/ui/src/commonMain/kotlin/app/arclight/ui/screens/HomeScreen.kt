@@ -50,7 +50,7 @@ fun HomeScreen(discord: DiscordSnapshotModel = DiscordSnapshotModel(), onOpenCon
             Spacer(Modifier.height(8.dp))
             if (discord.messages.isNotEmpty()) {
                 discord.messages.takeLast(3).reversed().forEach { m ->
-                    Text("${m.author} — "${m.content.take(60)}"", color = ArclightColors.TextSecondary, fontSize = 13.sp)
+                    Text("${m.author} — \"${m.content.take(60)}\"", color = ArclightColors.TextSecondary, fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
                 }
             } else {

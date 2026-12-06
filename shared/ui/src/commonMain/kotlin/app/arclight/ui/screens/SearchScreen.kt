@@ -14,11 +14,11 @@ import app.arclight.ui.ArclightDestination
 import app.arclight.ui.components.AccentPill
 import app.arclight.ui.components.ArclightCard
 import app.arclight.ui.components.SectionHeader
+import app.arclight.core.discord.DiscordSnapshotModel
 import app.arclight.ui.theme.ArclightColors
 
 private data class CommandItem(val name: String, val hint: String, val dest: ArclightDestination?)
 
-import app.arclight.core.discord.DiscordSnapshotModel
 
 @Composable
 fun SearchScreen(onNavigate: (ArclightDestination) -> Unit = {}, discord: DiscordSnapshotModel = DiscordSnapshotModel()) {
