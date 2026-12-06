@@ -38,7 +38,7 @@ fun HomeScreen(discord: DiscordSnapshotModel = DiscordSnapshotModel(), onOpenCon
             } else {
                 Text("No live Discord session connected yet.", color = ArclightColors.TextPrimary, fontSize = 14.sp)
                 Spacer(Modifier.height(4.dp))
-                Text("Use "Connect Discord" above. Sign-in happens on Discord's official page; Arclight does not read/store credentials.", color = ArclightColors.TextSecondary, fontSize = 13.sp)
+                Text("Use \"Connect Discord\" above. Sign-in happens on Discord's official page; Arclight does not read/store credentials.", color = ArclightColors.TextSecondary, fontSize = 13.sp)
             }
         }
 
