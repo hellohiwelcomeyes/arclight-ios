@@ -164,9 +164,14 @@ jobs:
           xcrun simctl bootstatus "$DEVICE" -b
           xcrun simctl install "$DEVICE" "$APP_PATH"
           mkdir -p artifacts/runtime-smoke
-          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process --stdout=artifacts/runtime-smoke/app-stdout.txt --stderr=artifacts/runtime-smoke/app-stderr.txt "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; exit 1; }
+          # Start log capture in background
+          xcrun simctl spawn "$DEVICE" log stream --predicate 'processImagePath contains "Arclight" OR eventMessage contains "ARCLIGHT" OR eventMessage contains "Uncaught" OR eventMessage contains "kotlin"' --style compact > artifacts/runtime-smoke/log-stream.txt 2>&1 &
+          LOG_PID=$!
+          sleep 2
+          LAUNCH_OUT=$(xcrun simctl launch --terminate-running-process "$DEVICE" app.arclight.ios 2>&1) || { echo "$LAUNCH_OUT"; echo "$LAUNCH_OUT" > artifacts/runtime-smoke/launch-error.txt; kill $LOG_PID || true; exit 1; }
           echo "$LAUNCH_OUT"
           sleep 10
+          kill $LOG_PID || true
           xcrun simctl io "$DEVICE" screenshot artifacts/runtime-smoke/arclight-launch.png || true
           xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "Arclight" OR processImagePath contains "Arclight" OR subsystem contains "app.arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
           xcrun simctl spawn "$DEVICE" launchctl list > artifacts/runtime-smoke/launchctl.txt || true
@@ -221,6 +226,7 @@ jobs:
           fi
           xcodebuild -version
           sudo xcodebuild -runFirstLaunch || true
+          sudo xcodebuild -downloadPlatform iOS || true
 
       - uses: actions/setup-java@v4
         with:
