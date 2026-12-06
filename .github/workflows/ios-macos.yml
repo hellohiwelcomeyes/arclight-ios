@@ -9,7 +9,7 @@ on:
 jobs:
   ios-validate:
     name: iOS Simulator Validation (unsigned)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -108,7 +108,7 @@ jobs:
 
   ios-runtime-smoke:
     name: iOS Simulator Runtime Smoke (unsigned)
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 45
     needs: ios-validate
     steps:
@@ -209,7 +209,7 @@ jobs:
     name: iOS Unsigned Device IPA (sideload-ready, no Apple paid account)
     if: github.event_name == 'workflow_dispatch'
     needs: ios-validate
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -297,7 +297,7 @@ jobs:
     name: iOS Signed Archive (manual, requires Apple secrets)
     if: github.event_name == 'workflow_dispatch'
     needs: ios-validate
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 60
     environment: ios-signing
     steps:
