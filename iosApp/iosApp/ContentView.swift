@@ -5,13 +5,16 @@ import SharedUI
 struct ContentView: View {
     @StateObject private var runtime = DiscordRuntime.shared
     @State private var showConnectSheet = false
+    @State private var showLiveData = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Color(red: 0.043, green: 0.039, blue: 0.051).ignoresSafeArea()
 
             VStack(spacing: 0) {
-                ConnectionBar(runtime: runtime, onConnect: { showConnectSheet = true })
+                ConnectionBar(runtime: runtime,
+                              onConnect: { showConnectSheet = true },
+                              onLiveData: { showLiveData = true; runtime.probeSession() })
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
                     .padding(.bottom, 8)
@@ -32,6 +35,9 @@ struct ContentView: View {
         .sheet(isPresented: $showConnectSheet) {
             DiscordConnectSheet(runtime: runtime)
         }
+        .sheet(isPresented: $showLiveData) {
+            DiscordLiveDataSheet(runtime: runtime)
+        }
         .onAppear { runtime.start() }
     }
 }
@@ -39,6 +45,7 @@ struct ContentView: View {
 struct ConnectionBar: View {
     @ObservedObject var runtime: DiscordRuntime
     let onConnect: () -> Void
+    let onLiveData: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -53,6 +60,14 @@ struct ConnectionBar: View {
                     .lineLimit(1)
             }
             Spacer()
+            Button(action: onLiveData) {
+                Text("Live")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Color(red: 0.96, green: 0.93, blue: 0.95))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(red: 0.18, green: 0.14, blue: 0.19)))
+            }
             Button(action: onConnect) {
                 Text(runtime.isAuthenticatedHint ? "Session" : "Connect Discord")
                     .font(.system(size: 12, weight: .semibold))
