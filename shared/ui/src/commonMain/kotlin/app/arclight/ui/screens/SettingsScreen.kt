@@ -181,9 +181,10 @@ fun SettingsScreen(runtime: ArclightRuntime, settings: ArclightSettings, onMutat
             Text("Integration reality (current milestone)", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Arclight now includes two real modes: (1) Arclight UI — original Crimson Noir interface; (2) Discord (Official) — the official Discord web interface embedded in-app via WKWebView, using Discord's own auth/networking (no token interception/bypass). " +
-                "This gives real Discord access today, but the original Arclight UI is not yet natively wired to live Discord data. " +
-                "Full native Discord parity in Arclight UI would require supported APIs (limited) or unauthorized private-endpoint/user-token methods (not implemented). " +
+                "Arclight UI is the only interface (no dual-mode product UI). " +
+                "A hidden Discord compatibility runtime (WKWebView) can hold a real Discord web session started by the user on Discord's official login page (no credential/token interception). " +
+                "This is a foundation for bridging real session state into Arclight UI. " +
+                "Full native parity (DMs/history/realtime/voice/full guild management) is NOT yet wired into Arclight-native screens: official public APIs are limited, and private user-token/endpoint automation is unauthorized and not implemented. " +
                 "No DRM/auth/platform-security bypass; no proprietary code/assets copied.",
                 color = ArclightColors.TextMuted, fontSize = 12.sp
             )

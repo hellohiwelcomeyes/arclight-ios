@@ -30,10 +30,11 @@ fun HomeScreen(onOpenConversation: () -> Unit, onOpenSpaces: () -> Unit = {}) {
         ArclightCard {
             Text("Active Now", color = ArclightColors.Highlight, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(8.dp))
-            Text("No live Discord session connected yet.", color = ArclightColors.TextPrimary, fontSize = 14.sp)
+            Text("Discord session runtime: use "Connect Discord" above.", color = ArclightColors.TextPrimary, fontSize = 14.sp)
             Spacer(Modifier.height(4.dp))
             Text(
-                "When a Discord session is connected through a supported host, presence, mentions, and voice activity will appear here — without changing Arclight's layout.",
+                "Arclight uses its own UI. Discord sign-in happens on Discord's official page; Arclight does not read or store credentials. " +
+                "Live Discord data bridging into native Arclight screens is an in-progress compatibility layer (not fake data).",
                 color = ArclightColors.TextSecondary, fontSize = 13.sp
             )
         }

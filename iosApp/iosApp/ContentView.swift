@@ -1,46 +1,44 @@
 import SwiftUI
+import WebKit
 import SharedUI
 
-enum ArclightMode: String, CaseIterable, Identifiable {
-    case arclight = "Arclight UI"
-    case discord = "Discord (Official)"
-    var id: String { rawValue }
-}
-
 struct ContentView: View {
-    @State private var mode: ArclightMode = .arclight
-    @StateObject private var discordSession = WebSessionStore()
+    @StateObject private var runtime = DiscordRuntime.shared
+    @State private var showConnectSheet = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Color(red: 0.043, green: 0.039, blue: 0.051).ignoresSafeArea()
 
             VStack(spacing: 0) {
-                ModeBar(mode: $mode, session: discordSession)
+                ConnectionBar(runtime: runtime, onConnect: { showConnectSheet = true })
                     .padding(.horizontal, 12)
                     .padding(.top, 6)
                     .padding(.bottom, 8)
 
-                Group {
-                    switch mode {
-                    case .arclight:
-                        ComposeView()
-                            .ignoresSafeArea(.all)
-                    case .discord:
-                        DiscordOfficialMode(session: discordSession)
-                            .ignoresSafeArea(.all, edges: [.bottom])
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ComposeView()
+                    .ignoresSafeArea(.all)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+
+            // Hidden runtime host keeps the WKWebView alive for session probing.
+            DiscordRuntimeHost(runtime: runtime)
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showConnectSheet) {
+            DiscordConnectSheet(runtime: runtime)
+        }
+        .onAppear { runtime.start() }
     }
 }
 
-struct ModeBar: View {
-    @Binding var mode: ArclightMode
-    @ObservedObject var session: WebSessionStore
+struct ConnectionBar: View {
+    @ObservedObject var runtime: DiscordRuntime
+    let onConnect: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
@@ -49,18 +47,23 @@ struct ModeBar: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundColor(Color(red: 1.0, green: 0.31, blue: 0.63))
                     .tracking(1.5)
-                Text(mode == .arclight ? "Original Arclight interface" : "Official Discord interface (same account session)")
+                Text(runtime.status)
                     .font(.system(size: 11))
-                    .foregroundColor(Color(red: 0.78, green: 0.72, blue: 0.76))
+                    .foregroundColor(runtime.isAuthenticatedHint ? Color(red: 0.58, green: 0.88, blue: 0.72) : Color(red: 0.78, green: 0.72, blue: 0.76))
                     .lineLimit(1)
             }
             Spacer()
-            Picker("Mode", selection: $mode) {
-                Text("Arclight").tag(ArclightMode.arclight)
-                Text("Discord").tag(ArclightMode.discord)
+            Button(action: onConnect) {
+                Text(runtime.isAuthenticatedHint ? "Session" : "Connect Discord")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(Color(red: 0.96, green: 0.93, blue: 0.95))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(Color(red: 0.45, green: 0.14, blue: 0.28))
+                    )
             }
-            .pickerStyle(.segmented)
-            .frame(width: 190)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -75,54 +78,79 @@ struct ModeBar: View {
     }
 }
 
-struct DiscordOfficialMode: View {
-    @ObservedObject var session: WebSessionStore
+struct DiscordConnectSheet: View {
+    @ObservedObject var runtime: DiscordRuntime
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Button(action: { session.goBack() }) {
-                    Image(systemName: "chevron.left")
-                        .foregroundColor(session.canGoBack ? Color(red: 0.96, green: 0.93, blue: 0.95) : .gray)
+        NavigationStack {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Connect your Discord account")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(Color(red: 0.96, green: 0.93, blue: 0.95))
+                    Text("Sign in on Discord's official page. Arclight does not read or store your password/token. This session is used as the Discord compatibility runtime.")
+                        .font(.system(size: 12))
+                        .foregroundColor(Color(red: 0.78, green: 0.72, blue: 0.76))
                 }
-                .disabled(!session.canGoBack)
-                Button(action: { session.reload() }) {
-                    Image(systemName: "arrow.clockwise")
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(red: 0.07, green: 0.06, blue: 0.08))
+
+                DiscordLoginWebView(onDismiss: {
+                    runtime.reload()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { runtime.probeSession() }
+                })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.black)
+            }
+            .background(Color.black)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close") {
+                        dismiss()
+                        runtime.reload()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { runtime.probeSession() }
+                    }
+                    .foregroundColor(Color(red: 1.0, green: 0.31, blue: 0.63))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Reload") { runtime.reload(); runtime.probeSession() }
                         .foregroundColor(Color(red: 0.96, green: 0.93, blue: 0.95))
                 }
-                Button(action: { session.goHome() }) {
-                    Image(systemName: "house")
-                        .foregroundColor(Color(red: 0.96, green: 0.93, blue: 0.95))
-                }
-                Text(session.currentURL.isEmpty ? "https://discord.com/app" : session.currentURL)
-                    .font(.system(size: 11))
-                    .foregroundColor(Color(red: 0.55, green: 0.49, blue: 0.53))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer()
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(Color(red: 0.06, green: 0.05, blue: 0.07))
-
-            if !session.lastError.isEmpty {
-                Text("Load issue: \(session.lastError)")
-                    .font(.system(size: 11))
-                    .foregroundColor(Color(red: 1.0, green: 0.55, blue: 0.6))
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 6)
-            }
-
-            DiscordWebView(url: URL(string: "https://discord.com/app")!, store: session)
         }
-        .background(Color.black)
     }
+}
+
+/// Separate login webview using the same default data store (shared cookies/session).
+struct DiscordLoginWebView: UIViewRepresentable {
+    let onDismiss: () -> Void
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.customUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+        web.backgroundColor = UIColor.black
+        web.isOpaque = false
+        web.load(URLRequest(url: URL(string: "https://discord.com/login")!))
+        return web
+    }
+
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+struct DiscordRuntimeHost: UIViewRepresentable {
+    @ObservedObject var runtime: DiscordRuntime
+    func makeUIView(context: Context) -> WKWebView { runtime.webView }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
         MainViewControllerKt.MainViewController()
     }
-
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
