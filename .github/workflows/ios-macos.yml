@@ -168,19 +168,26 @@ jobs:
           sleep 10
           mkdir -p artifacts/runtime-smoke
           xcrun simctl io "$DEVICE" screenshot artifacts/runtime-smoke/arclight-launch.png || true
-          xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "Arclight" OR subsystem contains "app.arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
+          xcrun simctl spawn "$DEVICE" log show --last 3m --predicate 'process == "Arclight" OR processImagePath contains "Arclight" OR subsystem contains "app.arclight"' --style compact > artifacts/runtime-smoke/arclight-log.txt || true
           xcrun simctl spawn "$DEVICE" launchctl list > artifacts/runtime-smoke/launchctl.txt || true
           ps_out=$(xcrun simctl spawn "$DEVICE" ps -A 2>&1 || true)
           echo "$ps_out" > artifacts/runtime-smoke/ps.txt
           echo "$ps_out" | grep -i arclight || echo "WARN: Arclight not found in ps"
+          # Collect crash reports if any
+          cp -R ~/Library/Logs/DiagnosticReports/*Arclight* artifacts/runtime-smoke/ 2>/dev/null || true
+          cp -R ~/Library/Developer/CoreSimulator/Devices/"$DEVICE"/data/Library/Logs/CrashReporter/*Arclight* artifacts/runtime-smoke/ 2>/dev/null || true
+          find ~/Library/Developer/CoreSimulator/Devices/"$DEVICE"/data/Library/Logs/CrashReporter -type f 2>/dev/null | head -20 > artifacts/runtime-smoke/crash-files.txt || true
+          # copy any crash files found
+          while IFS= read -r f; do [ -f "$f" ] && cp "$f" artifacts/runtime-smoke/ || true; done < artifacts/runtime-smoke/crash-files.txt
           if echo "$ps_out" | grep -qi arclight; then
             echo "SMOKE_OK=running"
+            xcrun simctl terminate "$DEVICE" app.arclight.ios || true
           else
-            echo "SMOKE_FAIL=process not found after launch"
-            xcrun simctl diagnose -b --no-archive --output=artifacts/runtime-smoke/diagnose || true
+            echo "SMOKE_FAIL=process not found after launch (may have crashed)"
+            echo "== crash report names =="
+            ls -la artifacts/runtime-smoke/ || true
             exit 1
           fi
-          xcrun simctl terminate "$DEVICE" app.arclight.ios || true
           xcrun simctl shutdown "$DEVICE" || true
 
       - name: Upload runtime smoke artifacts
